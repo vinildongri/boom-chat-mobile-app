@@ -31,8 +31,8 @@ Complete technical documentation for the **BoomChat** Android React Native CLI c
 - **Platform:** React Native CLI (`0.89.1`, **no Expo**), targeting Android (`minSdk 24`, `compileSdk 37`, `targetSdk 37`, `newArchEnabled=true`, `hermesEnabled=true`, `edgeToEdgeEnabled=true`).
 - **Styling:** Pure React Native `StyleSheet.create` with centralized theme tokens (**no Tailwind CSS / NativeWind**).
 - **Networking:** Native `fetch` API wrapper with `AbortController` timeout (**no Axios**, **no Next.js**).
-- **Icons:** Crisp vector icons built with `react-native-svg` (`src/components/Icons.tsx`).
-- **Language:** TypeScript (`^6.0.3`) with `strict: true` passing `npx tsc --noEmit` with zero errors.
+- **Icons:** Crisp vector icons built with `react-native-svg` (`src/components/Icons.jsx`).
+- **Language:** JavaScript (`ES2022` / `JSX`) with ESLint (`npm run lint`) passing with zero errors. *(Note: `typescript` and `@types/react` remain installed in `node_modules` only because `@react-native/eslint-config`, `@react-native-community/cli`, and `react-native` declare them as peer/transitive dependencies; `tsconfig.json` and `src/types.ts` were removed.)*
 
 ### Runtime Versions (`package.json`)
 
@@ -61,7 +61,7 @@ Complete technical documentation for the **BoomChat** Android React Native CLI c
 
 ```mermaid
 flowchart TD
-    INDEX["index.js (registerBackgroundNotificationHandler & PushHandler)"] --> APP["App.tsx"]
+    INDEX["index.js (registerBackgroundNotificationHandler & PushHandler)"] --> APP["App.jsx"]
     APP --> SAP["SafeAreaProvider"]
     SAP --> TP["ThemeProvider (Dark default + AsyncStorage)"]
     TP --> AP["AuthProvider (JWT, /auth/me, cache hydrate & purge)"]
@@ -76,8 +76,8 @@ flowchart TD
 ### Data Flow Summary
 1. **Cold Start:** `AuthProvider` hydrates `accessToken`, cached `user`, and `chatCache` from `AsyncStorage` in parallel, calls `GET /auth/me` to refresh user state, and registers an FCM token if a `MessagingAdapter` is attached.
 2. **Real-Time Transport:** `SocketProvider` establishes a single authenticated Socket.io connection (`auth: { token }`) to `SOCKET_URL` (no `/api/v1` suffix) and fans out events to subscribed screens via an in-memory listener registry.
-3. **Cache-First Rendering:** `ChatsScreen` and `ChatScreen` render synchronously from `chatCache.ts` (`0 ms`), revalidate silently via REST, and write every socket/REST mutation straight back to the cache with 300ms debounced `AsyncStorage` persistence.
-4. **Defensive Normalization:** Every API response and socket event passes through `src/utils/normalize.ts` to handle backend shape variations (`id` / `_id` / `messageId`, raw ObjectId string `sender` vs populated objects vs `{ $oid }`, reaction arrays vs maps, relative media URLs).
+3. **Cache-First Rendering:** `ChatsScreen` and `ChatScreen` render synchronously from `chatCache.js` (`0 ms`), revalidate silently via REST, and write every socket/REST mutation straight back to the cache with 300ms debounced `AsyncStorage` persistence.
+4. **Defensive Normalization:** Every API response and socket event passes through `src/utils/normalize.js` to handle backend shape variations (`id` / `_id` / `messageId`, raw ObjectId string `sender` vs populated objects vs `{ $oid }`, reaction arrays vs maps, relative media URLs).
 
 ---
 
@@ -85,18 +85,18 @@ flowchart TD
 
 ```text
 boom-chat-app/
-├── App.tsx                         # Root provider composition and StatusBar
+├── App.jsx                         # Root provider composition and StatusBar
 ├── index.js                        # AppRegistry + Notifee/FCM background handlers
-├── jest.config.js                  # Jest preset + ESM transformIgnorePatterns
+├── .eslintrc.js                    # @react-native ESLint config + jest/node overrides
+├── jest.config.js                  # Jest preset, babel-jest .jsx transform & ESM ignores
 ├── jest.setup.js                   # Mocks for AsyncStorage, WebRTC, Sound, SVG, Notifee, Recorder
 ├── metro.config.js                 # Default React Native Metro configuration
-├── tsconfig.json                   # Extends @react-native/typescript-config (strict)
 ├── assets/
 │   └── boomchat_icon.png           # 512x512 rounded-square BoomChat logo
 ├── scripts/
 │   ├── generate-icons.py           # Crops source logo -> mipmap-* & assets/boomchat_icon.png
 │   ├── generate-sounds.js          # Synthesizes 5 44.1 kHz 16-bit mono PCM WAV files
-│   └── patch-audio-recorder.js     # postinstall Kotlin fix for RN 0.89 (currentActivity/context)
+│   └── patch-audio-recorder.js     # postinstall fixes for RN 0.89 & image-picker compileSdk 37
 ├── android/app/src/main/
 │   ├── AndroidManifest.xml         # Permissions, cleartext HTTP, MainActivity config
 │   ├── java/com/boomchat/
@@ -106,53 +106,52 @@ boom-chat-app/
 │       ├── mipmap-mdpi..xxxhdpi/   # ic_launcher.png & ic_launcher_round.png
 │       └── raw/                    # msg_notify, req_notify, ringtone_in, ringback_out, call_end
 ├── src/
-│   ├── config.ts                   # API_BASE_URL, SOCKET_URL, STORAGE_KEYS, QUICK_REACTIONS
-│   ├── types.ts                    # User, Room, ChatMessage, ActiveCall, Toast, Nav params
-│   ├── api/apiClient.ts            # Native fetch wrapper (Bearer JWT, FormData, timeout, 401)
-│   ├── theme/colors.ts             # darkColors, lightColors, avatar & group sender palettes
+│   ├── config.js                   # API_BASE_URL, SOCKET_URL, STORAGE_KEYS, QUICK_REACTIONS
+│   ├── api/apiClient.js            # Native fetch wrapper (Bearer JWT, FormData, timeout, 401)
+│   ├── theme/colors.js             # darkColors, lightColors, avatar & group sender palettes
 │   ├── context/
-│   │   ├── AuthContext.tsx         # Auth actions, AsyncStorage hydration, cache & push lifecycle
-│   │   ├── SocketContext.tsx       # Socket.io singleton, 31 events, AppState notifications, ack
-│   │   ├── CallContext.tsx         # WebRTC peer map, ICE queue, screen share, audio routing
-│   │   └── ThemeContext.tsx        # Persisted Dark/Light mode state (default: 'dark')
-│   ├── navigation/AppNavigator.tsx # Auth stack vs Main stack, splash, ToastBanner, CallModal
+│   │   ├── AuthContext.jsx         # Auth actions, AsyncStorage hydration, cache & push lifecycle
+│   │   ├── SocketContext.jsx       # Socket.io singleton, 31 events, AppState notifications, ack
+│   │   ├── CallContext.jsx         # WebRTC peer map, ICE queue, screen share, audio routing
+│   │   └── ThemeContext.jsx        # Persisted Dark/Light mode state (default: 'dark')
+│   ├── navigation/AppNavigator.jsx # Auth stack vs Main stack, splash, ToastBanner, CallModal
 │   ├── components/
-│   │   ├── Avatar.tsx              # Initials circle with optional emerald online dot ring
-│   │   ├── CallModal.tsx           # Full-screen call UI, tap-to-swap PiP, group pin, screen share
-│   │   ├── ChatRoom.tsx            # Message FlatList, bubbles, search highlight, voice notes, sheet
-│   │   ├── Icons.tsx               # SVG icon library (calls, screen share, ticks, actions, nav)
-│   │   ├── MessageInput.tsx        # Floating pill bar, emoji tray, media picker, voice recorder
-│   │   ├── MessageTicks.tsx        # Vector ticks: sent (✓), delivered (✓✓), read (blue ✓✓)
-│   │   ├── OnlineUsersList.tsx     # Bottom sheet showing unique active users in room
-│   │   ├── ToastBanner.tsx         # Clickable in-app top banner for messages/requests
-│   │   └── TypingIndicator.tsx     # Typing pill below message list
+│   │   ├── Avatar.jsx              # Initials circle with optional emerald online dot ring
+│   │   ├── CallModal.jsx           # Full-screen call UI, tap-to-swap PiP, group pin, screen share
+│   │   ├── ChatRoom.jsx            # Message FlatList, bubbles, search highlight, voice notes, sheet
+│   │   ├── Icons.jsx               # SVG icon library (calls, screen share, ticks, actions, nav)
+│   │   ├── MessageInput.jsx        # Floating pill bar, emoji tray, media picker, voice recorder
+│   │   ├── MessageTicks.jsx        # Vector ticks: sent (✓), delivered (✓✓), read (blue ✓✓)
+│   │   ├── OnlineUsersList.jsx     # Bottom sheet showing unique active users in room
+│   │   ├── ToastBanner.jsx         # Clickable in-app top banner for messages/requests
+│   │   └── TypingIndicator.jsx     # Typing pill below message list
 │   ├── screens/
-│   │   ├── AuthScreen.tsx          # Login, Signup, Verify OTP, Forgot & Reset Password
-│   │   ├── ChatsScreen.tsx         # Chats list, search (rooms + users), filter chips, FAB, create
-│   │   ├── ChatScreen.tsx          # Header (call, search, menu), ongoing call banner, ChatRoom
-│   │   ├── DiscoverGroupsScreen.tsx# Search public/private groups, Join or Request
-│   │   ├── RequestsScreen.tsx      # Incoming private-account DM requests (Approve / Reject)
-│   │   ├── GroupInfoScreen.tsx     # Profile, controls, add member (+ Admin toggle), requests, members
-│   │   ├── ContactInfoScreen.tsx   # Bio, live presence, clear chat, block/unblock
-│   │   └── SettingsScreen.tsx      # Profile edit, privacy, blocked, sounds, battery, theme, logout
+│   │   ├── AuthScreen.jsx          # Login, Signup, Verify OTP, Forgot & Reset Password
+│   │   ├── ChatsScreen.jsx         # Chats list, search (rooms + users), filter chips, FAB, create
+│   │   ├── ChatScreen.jsx          # Header (call, search, menu), ongoing call banner, ChatRoom
+│   │   ├── DiscoverGroupsScreen.jsx# Search public/private groups, Join or Request
+│   │   ├── RequestsScreen.jsx      # Incoming private-account DM requests (Approve / Reject)
+│   │   ├── GroupInfoScreen.jsx     # Profile, controls, add member (+ Admin toggle), requests, members
+│   │   ├── ContactInfoScreen.jsx   # Bio, live presence, clear chat, block/unblock
+│   │   └── SettingsScreen.jsx      # Profile edit, privacy, blocked, sounds, battery, theme, logout
 │   └── utils/
-│       ├── chatCache.ts            # In-memory Map + debounced AsyncStorage cache
-│       ├── format.ts               # Time, last seen, date pills, link parsing, media URLs
-│       ├── normalize.ts            # Defensive normalizers & monotonic tick status upgrades
-│       ├── notifications.ts        # Notifee channels, lock-screen message/request/call alerts
-│       ├── pushService.ts          # FCM MessagingAdapter, token API, battery optimization helper
-│       ├── sounds.ts               # react-native-sound cues, ringtone/ringback loops, vibration
-│       └── voiceAudio.ts           # Singleton voice recorder & single-track playback manager
+│       ├── chatCache.js            # In-memory Map + debounced AsyncStorage cache
+│       ├── format.js               # Time, last seen, date pills, link parsing, media URLs
+│       ├── normalize.js            # Defensive normalizers & monotonic tick status upgrades
+│       ├── notifications.js        # Notifee channels, lock-screen message/request/call alerts
+│       ├── pushService.js          # FCM MessagingAdapter, token API, battery optimization helper
+│       ├── sounds.js               # react-native-sound cues, ringtone/ringback loops, vibration
+│       └── voiceAudio.js           # Singleton voice recorder & single-track playback manager
 └── __tests__/
-    ├── App.test.tsx                # Root mount smoke test
-    └── utils.test.ts               # Unit tests (format, normalize, status, calls, chatCache)
+    ├── App.test.jsx                # Root mount smoke test
+    └── utils.test.js               # Unit tests (format, normalize, status, calls, chatCache)
 ```
 
 ---
 
 ## 4. Screens, Components & Theme Tokens
 
-### Color Tokens (`src/theme/colors.ts`)
+### Color Tokens (`src/theme/colors.js`)
 
 | Token | Dark Mode *(default)* | Light Mode |
 | :--- | :--- | :--- |
@@ -177,17 +176,17 @@ boom-chat-app/
 - **Authenticated:** `Chats` (home), `Chat` (`{ roomId, roomName?, initialRoom? }`), `DiscoverGroups`, `Requests`, `GroupInfo` (`{ roomId, roomName? }`), `ContactInfo` (`{ roomId, userId?, initialUser? }`), `Settings`.
 
 ### Key Interaction Highlights
-- **Message Alignment (`ChatRoom.tsx`):** `isMessageOwn(item, currentUserId, currentUsername)` matches trimmed, case-insensitive `senderId` (with safe `senderUsername` fallback if `senderId` is absent) inside a full-width wrapper (`width: '100%'`), guaranteeing own bubbles align right and others align left.
-- **Reactions Double-Toggle Prevention (`ChatScreen.tsx`):** `handleReact` performs an optimistic local toggle and emits **either** Socket `reactMessage` (when connected) **or** REST `POST /rooms/:roomId/messages/:messageId/reactions` (offline fallback) — never both at the same time.
-- **In-Chat Search (`ChatScreen.tsx` & `ChatRoom.tsx`):** Searches across `text`, captions, `senderUsername`, and `media.fileName`/`originalName` (ignoring deleted/system/call entries). Displays match count (`1 of N` / `No matches`), up/down arrows with `scrollToIndex` + `onScrollToIndexFailed` fallback, amber substring highlights, and an active glow border on the selected message.
-- **Long-Press Action Sheet (`ChatRoom.tsx`):** Message preview header, quick reactions (`👍 ❤️ 😂 😮 😢 🙏`) with reacted highlight + `+` expandable row (`😊 🔥 🎉 😎 💯 🤝 👏 😍`), Reply, Edit (own messages), Delete for me, and Delete for everyone (sender/Owner/Admin; renders `⊘ This message was deleted`).
-- **Safe URL Linkification (`format.ts` & `ChatRoom.tsx`):** Parses `http://`, `https://`, and `www.` links, strips trailing punctuation, checks `Linking.canOpenURL`, and handles failures without crashing.
+- **Message Alignment (`ChatRoom.jsx`):** `isMessageOwn(item, currentUserId, currentUsername)` matches trimmed, case-insensitive `senderId` (with safe `senderUsername` fallback if `senderId` is absent) inside a full-width wrapper (`width: '100%'`), guaranteeing own bubbles align right and others align left.
+- **Reactions Double-Toggle Prevention (`ChatScreen.jsx`):** `handleReact` performs an optimistic local toggle and emits **either** Socket `reactMessage` (when connected) **or** REST `POST /rooms/:roomId/messages/:messageId/reactions` (offline fallback) — never both at the same time.
+- **In-Chat Search (`ChatScreen.jsx` & `ChatRoom.jsx`):** Searches across `text`, captions, `senderUsername`, and `media.fileName`/`originalName` (ignoring deleted/system/call entries). Displays match count (`1 of N` / `No matches`), up/down arrows with `scrollToIndex` + `onScrollToIndexFailed` fallback, amber substring highlights, and an active glow border on the selected message.
+- **Long-Press Action Sheet (`ChatRoom.jsx`):** Message preview header, quick reactions (`👍 ❤️ 😂 😮 😢 🙏`) with reacted highlight + `+` expandable row (`😊 🔥 🎉 😎 💯 🤝 👏 😍`), Reply, Edit (own messages), Delete for me, and Delete for everyone (sender/Owner/Admin; renders `⊘ This message was deleted`).
+- **Safe URL Linkification (`format.js` & `ChatRoom.jsx`):** Parses `http://`, `https://`, and `www.` links, strips trailing punctuation, checks `Linking.canOpenURL`, and handles failures without crashing.
 
 ---
 
 ## 5. REST API Contract
 
-All requests go through `src/api/apiClient.ts` using native `fetch` with a 20-second timeout (`REQUEST_TIMEOUT_MS`). Protected endpoints automatically attach `Authorization: Bearer <accessToken>`. On `401`, the registered unauthorized handler clears the session and cache. For `FormData` uploads, `Content-Type` is intentionally omitted so React Native generates the multipart boundary.
+All requests go through `src/api/apiClient.js` using native `fetch` with a 20-second timeout (`REQUEST_TIMEOUT_MS`). Protected endpoints automatically attach `Authorization: Bearer <accessToken>`. On `401`, the registered unauthorized handler clears the session and cache. For `FormData` uploads, `Content-Type` is intentionally omitted so React Native generates the multipart boundary.
 
 ### Auth
 
@@ -282,7 +281,7 @@ Single authenticated connection to `SOCKET_URL` with `{ auth: { token }, transpo
 
 ## 7. WebRTC Calling, Screen Share & Video Layout
 
-### Mesh Negotiation Flow (`CallContext.tsx`)
+### Mesh Negotiation Flow (`CallContext.jsx`)
 
 ```mermaid
 sequenceDiagram
@@ -318,7 +317,7 @@ sequenceDiagram
 - Hooks `screenTrack.onended` / `'ended'` so stopping screen share from Android's system notification bar restores the camera track cleanly and emits `call:mediaState { isScreenSharing: false }`.
 - Renders screen-share streams with `objectFit="contain"` and `mirror={false}`.
 
-### Video Window Controls (`CallModal.tsx`)
+### Video Window Controls (`CallModal.jsx`)
 - **1-to-1 Calls:** Corner PiP is wrapped in a tappable container (`zIndex: 10`, `elevation: 10`) with an expand/swap icon badge. Tapping toggles `isLocalMain` to swap full-screen and corner feeds. Only the local front camera is mirrored.
 - **Group Calls:** Responsive 2-column grid. Tapping any tile (including your own) spotlights that participant full-screen with a horizontal thumbnail strip of the other participants above the control bar; tapping the stage returns to the grid.
 
@@ -326,7 +325,7 @@ sequenceDiagram
 
 ## 8. Voice Messages & Bundled Audio Assets
 
-### Voice Notes (`src/utils/voiceAudio.ts`)
+### Voice Notes (`src/utils/voiceAudio.js`)
 - Records Android AAC `.m4a` (`MPEG_4`, `64 kbps`, `44.1 kHz`, mono) via `react-native-audio-recorder-player@3.6.14`.
 - Requests `RECORD_AUDIO` before starting; stops and discards active recordings automatically on unmount.
 - Uploads via `FormData` with `{ uri, name: 'voice-<timestamp>.m4a', type: 'audio/mp4' }` and `duration` (seconds as string).
@@ -347,9 +346,9 @@ Generated via `node scripts/generate-sounds.js` (44.1 kHz, 16-bit mono PCM `.wav
 
 ## 9. Cache-First (Stale-While-Revalidate) Strategy
 
-Implemented in [`src/utils/chatCache.ts`](src/utils/chatCache.ts):
+Implemented in [`src/utils/chatCache.js`](src/utils/chatCache.js):
 
-- **Storage Keys (`src/config.ts`):**
+- **Storage Keys (`src/config.js`):**
   - `@boomchat/accessToken` — JWT
   - `@boomchat/user` — cached user profile
   - `@boomchat/theme` — `'dark' | 'light'`
@@ -366,7 +365,7 @@ Implemented in [`src/utils/chatCache.ts`](src/utils/chatCache.ts):
 
 ## 10. Notifications, Sounds & FCM Integration
 
-### Local & Lock-Screen Channels (`src/utils/notifications.ts`)
+### Local & Lock-Screen Channels (`src/utils/notifications.js`)
 Three `HIGH` importance, `PUBLIC` lock-screen visibility Android channels created via `@notifee/react-native`:
 
 | Channel ID | Sound | Behavior |
@@ -379,7 +378,7 @@ Three `HIGH` importance, `PUBLIC` lock-screen visibility Android channels create
 - Background / screen-off events (`AppState.currentState !== 'active'`) display real Android system notifications, deduplicated by `messageId`.
 - `SettingsScreen` provides **Notification & Call Sounds** toggle, **Test Sound**, **Test Notification**, and **Battery Settings** (via Notifee `openBatteryOptimizationSettings` / `openPowerManagerSettings`).
 
-### Enabling Killed-App Wake-Up via FCM (`src/utils/pushService.ts`)
+### Enabling Killed-App Wake-Up via FCM (`src/utils/pushService.js`)
 Because Android kills the JS process and closes Socket.io when the user swipes BoomChat out of Recents, full killed-app notifications require **Firebase Cloud Messaging**:
 
 1. Create a Firebase project, register Android package **`com.boomchat`**, and place **`google-services.json`** in `android/app/google-services.json`.
@@ -417,7 +416,9 @@ Because Android kills the JS process and closes Socket.io when the user swipes B
 
 ### Native Customizations
 - **`MainActivity.kt`:** Overrides `onCreate(savedInstanceState: Bundle?)` to assign `supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()` (prevents Android Activity restart fragment crashes with `react-native-screens` v4).
-- **`scripts/patch-audio-recorder.js`:** Runs automatically via `npm` `"postinstall"`. Patches 3 Kotlin lines in `react-native-audio-recorder-player@3.6.14` (`RNAudioRecorderPlayerModule.kt`) replacing deprecated synthetic `currentActivity` / `applicationContext` references with `reactContext.currentActivity!!` and `reactContext.applicationContext` for RN `0.89+` compatibility.
+- **`scripts/patch-audio-recorder.js`:** Runs automatically via `npm` `"postinstall"`. Applies two compatibility fixes:
+  1. Patches 3 Kotlin lines in `react-native-audio-recorder-player@3.6.14` (`RNAudioRecorderPlayerModule.kt`) replacing deprecated synthetic `currentActivity` / `applicationContext` references with `reactContext.currentActivity!!` and `reactContext.applicationContext` for RN `0.89+`.
+  2. Patches `react-native-image-picker/android/build.gradle` from hardcoded `compileSdkVersion 35` to `safeExtGet('compileSdkVersion', 35)` so `fbjni:0.8.1` metadata checks pass against `compileSdk 37`.
 - **`scripts/generate-icons.py`:** Crops the BoomChat squircle logo cleanly (removing text and watermark) and generates `assets/boomchat_icon.png` (`512×512`) plus `ic_launcher.png` & `ic_launcher_round.png` for `mdpi` (`48`), `hdpi` (`72`), `xhdpi` (`96`), `xxhdpi` (`144`), and `xxxhdpi` (`192`).
 
 ---
@@ -427,7 +428,7 @@ Because Android kills the JS process and closes Socket.io when the user swipes B
 Before shipping a production release APK:
 - [ ] **Disable cleartext traffic:** Change `android:usesCleartextTraffic="true"` to `"false"` (or use an Android `network_security_config`) once using only `https://` endpoints.
 - [ ] **Configure release signing:** Replace the template `debug.keystore` signing config in `android/app/build.gradle` with your own release keystore (keep keystore credentials out of Git!).
-- [ ] **Point `src/config.ts` at HTTPS production URLs** (do not append `/api/v1` to `SOCKET_URL`).
+- [ ] **Point `src/config.js` at HTTPS production URLs** (do not append `/api/v1` to `SOCKET_URL`).
 - [ ] **Avoid committing secrets:** Ensure `google-services.json` / keystores / `.env` files are handled according to your repository's security policy.
 - [ ] **Verify JWT lifecycle:** `AuthContext` clears AsyncStorage and `chatCache` on `401` and on logout; `updatePassword` stores the rotated JWT token.
 
@@ -435,12 +436,9 @@ Before shipping a production release APK:
 
 ## 13. Testing, Verification & Release Builds
 
-### Typecheck, Lint & Unit Tests
+### Lint & Unit Tests
 
 ```bash
-# Strict TypeScript check
-npx tsc --noEmit
-
 # ESLint
 npm run lint
 
@@ -475,7 +473,7 @@ cd android && ./gradlew assembleRelease
 
 | Issue | Resolution |
 | :--- | :--- |
-| Notifications/calls stop when app is swiped from Recents | Requires FCM high-priority data pushes (see [Section 10](#enabling-killed-app-wake-up-via-fcm-srcutilspushservicets)). |
+| Notifications/calls stop when app is swiped from Recents | Requires FCM high-priority data pushes (see [Section 10](#enabling-killed-app-wake-up-via-fcm-srcutilspushservicejs)). |
 | Screen share fails or prompts stop immediately | Ensure Android 14+ foreground media-projection permissions exist in `AndroidManifest.xml` and rebuild with `npm run android`. |
 | `Unresolved reference 'currentActivity'` after reinstalling deps | Run `node scripts/patch-audio-recorder.js` (normally triggered automatically via `postinstall`). |
 | AGP 9 / Gradle deprecation warnings in build output | Harmless template warnings from `android.builtInKotlin=false` / `android.newDsl=false` in `android/gradle.properties`. |

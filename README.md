@@ -5,13 +5,13 @@
 <h1 align="center">BoomChat — Android Mobile App</h1>
 
 <p align="center">
-  A modern WhatsApp-inspired real-time messaging and WebRTC audio/video calling mobile app built with <strong>React Native CLI</strong>, <strong>TypeScript</strong>, <strong>Socket.io v4</strong>, and pure <code>StyleSheet.create</code>.
+  A modern WhatsApp-inspired real-time messaging and WebRTC audio/video calling mobile app built with <strong>React Native CLI</strong>, <strong>JavaScript</strong>, <strong>Socket.io v4</strong>, and pure <code>StyleSheet.create</code>.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/React%20Native-0.89.1-61DAFB?logo=react&logoColor=white" alt="React Native 0.89.1" />
   <img src="https://img.shields.io/badge/React-19.3.0-61DAFB?logo=react&logoColor=white" alt="React 19.3.0" />
-  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/JavaScript-ES2022%20%2F%20JSX-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript" />
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
   <img src="https://img.shields.io/badge/Socket.io-v4-010101?logo=socketdotio&logoColor=white" alt="Socket.io v4" />
   <img src="https://img.shields.io/badge/WebRTC-155-333333?logo=webrtc&logoColor=white" alt="WebRTC" />
@@ -48,13 +48,13 @@
   - High-importance public Android notification channels via `@notifee/react-native` for messages, requests, and full-screen incoming calls (with **Accept / Decline** actions and **Battery Settings** helper).
   - In-app clickable top toast banner when the app is open on another screen.
 - **Instant Cache-First Loading (Stale-While-Revalidate):**
-  - In-memory `Map` cache + debounced `AsyncStorage` persistence (`chatCache.ts`) renders rooms and the latest 100 messages per room instantly (`0 ms`) with silent background revalidation and full purge on logout.
+  - In-memory `Map` cache + debounced `AsyncStorage` persistence (`chatCache.js`) renders rooms and the latest 100 messages per room instantly (`0 ms`) with silent background revalidation and full purge on logout.
 
 ---
 
 ## Tech Stack (Strict CLI Architecture)
 
-- **Framework:** React Native `0.89.1` (CLI, **no Expo**), React `19.3.0`, TypeScript `^6.0.3`
+- **Framework:** React Native `0.89.1` (CLI, **no Expo**), React `19.3.0`, JavaScript (`ES2022` / `JSX`)
 - **Styling:** Pure React Native `StyleSheet.create` (**no Tailwind / NativeWind**) + crisp SVG icons (`react-native-svg`)
 - **Networking:** Native `fetch` (**no Axios**) + `socket.io-client` `v4`
 - **Navigation:** `@react-navigation/native` + `@react-navigation/native-stack` + `react-native-screens` + `react-native-safe-area-context`
@@ -84,11 +84,11 @@ cd boom-chat-app
 npm install
 ```
 
-> `npm install` automatically runs `postinstall` (`node scripts/patch-audio-recorder.js`) to ensure `react-native-audio-recorder-player@3.6.14` compiles cleanly on React Native `0.89+`.
+> `npm install` automatically runs `postinstall` (`node scripts/patch-audio-recorder.js`) to patch `react-native-audio-recorder-player@3.6.14` and `react-native-image-picker` for React Native `0.89+` / `compileSdk 37` compatibility.
 
 ### 2. Configure Backend URL
 
-Edit [`src/config.ts`](src/config.ts):
+Edit [`src/config.js`](src/config.js):
 
 ```ts
 // Production (Render / Railway / VPS) — currently configured
@@ -134,7 +134,7 @@ npm run android
 
 ```text
 boom-chat-app/
-├── App.tsx                         # Root providers (SafeArea, Theme, Auth, Socket, Call)
+├── App.jsx                         # Root providers (SafeArea, Theme, Auth, Socket, Call)
 ├── index.js                        # AppRegistry + background notification/push handlers
 ├── assets/
 │   └── boomchat_icon.png           # 512x512 logo used on Auth & Splash screens
@@ -147,18 +147,17 @@ boom-chat-app/
 ├── scripts/
 │   ├── generate-icons.py           # Generates mipmap icons & assets/boomchat_icon.png
 │   ├── generate-sounds.js          # Generates 5 offline WAV files into res/raw/
-│   └── patch-audio-recorder.js     # postinstall patch for RN 0.89 Kotlin compatibility
+│   └── patch-audio-recorder.js     # postinstall patches for RN 0.89 & compileSdk 37
 ├── src/
-│   ├── config.ts                   # API_BASE_URL, SOCKET_URL, STORAGE_KEYS, QUICK_REACTIONS
-│   ├── types.ts                    # Shared TypeScript interfaces
-│   ├── api/apiClient.ts            # Native fetch wrapper (JWT, JSON/FormData, 401 handler)
-│   ├── theme/colors.ts             # WhatsApp Dark & Light color tokens + sender palettes
+│   ├── config.js                   # API_BASE_URL, SOCKET_URL, STORAGE_KEYS, QUICK_REACTIONS
+│   ├── api/apiClient.js            # Native fetch wrapper (JWT, JSON/FormData, 401 handler)
+│   ├── theme/colors.js             # WhatsApp Dark & Light color tokens + sender palettes
 │   ├── context/
-│   │   ├── ThemeContext.tsx        # Persisted Dark/Light mode (defaults to Dark)
-│   │   ├── AuthContext.tsx         # Session hydration, auth actions, push token & cache purge
-│   │   ├── SocketContext.tsx       # Authenticated Socket.io v4 hub, AppState alerts & toast
-│   │   └── CallContext.tsx         # WebRTC 1-to-1/group mesh calling & screen sharing
-│   ├── navigation/AppNavigator.tsx # Auth vs Main stack, splash screen, toast & call modal
+│   │   ├── ThemeContext.jsx        # Persisted Dark/Light mode (defaults to Dark)
+│   │   ├── AuthContext.jsx         # Session hydration, auth actions, push token & cache purge
+│   │   ├── SocketContext.jsx       # Authenticated Socket.io v4 hub, AppState alerts & toast
+│   │   └── CallContext.jsx         # WebRTC 1-to-1/group mesh calling & screen sharing
+│   ├── navigation/AppNavigator.jsx # Auth vs Main stack, splash screen, toast & call modal
 │   ├── components/                 # Avatar, CallModal, ChatRoom, Icons, MessageInput,
 │   │                               # MessageTicks, OnlineUsersList, ToastBanner, TypingIndicator
 │   ├── screens/                    # Auth, Chats, Chat, DiscoverGroups, Requests,
@@ -166,8 +165,8 @@ boom-chat-app/
 │   └── utils/                      # chatCache, format, normalize, notifications,
 │                                   # pushService, sounds, voiceAudio
 └── __tests__/
-    ├── App.test.tsx                # Root render smoke test
-    └── utils.test.ts               # Unit tests for format, normalize & chatCache
+    ├── App.test.jsx                # Root render smoke test
+    └── utils.test.js               # Unit tests for format, normalize & chatCache
 ```
 
 ---
@@ -178,7 +177,6 @@ boom-chat-app/
 | :--- | :--- |
 | `npm start` | Start Metro bundler |
 | `npm run android` | Build debug APK, install on Android device/emulator, and launch |
-| `npx tsc --noEmit` | Run strict TypeScript typechecking |
 | `npm run lint` | Run ESLint across the project |
 | `npm test -- --watchAll=false` | Run Jest test suite |
 | `npx react-native log-android` | Stream filtered React Native Android logs |
@@ -191,7 +189,7 @@ boom-chat-app/
 
 `@notifee/react-native` handles lock-screen notifications, ringtones, and full-screen incoming call alerts while the app is open, backgrounded, or the screen is off (with **Battery Settings** in `SettingsScreen` for Unrestricted mode).
 
-When an Android user **swipes BoomChat away from Recents**, Android kills the JS runtime and closes the Socket.io connection. For true killed-app wake-up like WhatsApp, connect **Firebase Cloud Messaging (FCM)** using the pre-wired adapter in [`src/utils/pushService.ts`](src/utils/pushService.ts) — step-by-step instructions (including the backend `firebase-admin` payload format) are in **[PROJECT_DOCUMENTATION.md](./PROJECT_DOCUMENTATION.md#10-notifications-sounds--fcm-integration)**.
+When an Android user **swipes BoomChat away from Recents**, Android kills the JS runtime and closes the Socket.io connection. For true killed-app wake-up like WhatsApp, connect **Firebase Cloud Messaging (FCM)** using the pre-wired adapter in [`src/utils/pushService.js`](src/utils/pushService.js) — step-by-step instructions (including the backend `firebase-admin` payload format) are in **[PROJECT_DOCUMENTATION.md](./PROJECT_DOCUMENTATION.md#10-notifications-sounds--fcm-integration)**.
 
 ---
 
