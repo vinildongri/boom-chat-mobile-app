@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const targetFile = path.join(
+// 1. Patch react-native-audio-recorder-player@3.6.14 for React Native 0.89+
+const audioRecorderFile = path.join(
   __dirname,
   '..',
   'node_modules',
@@ -15,19 +16,40 @@ const targetFile = path.join(
   'RNAudioRecorderPlayerModule.kt',
 );
 
-if (!fs.existsSync(targetFile)) {
-  process.exit(0);
+if (fs.existsSync(audioRecorderFile)) {
+  const content = fs.readFileSync(audioRecorderFile, 'utf8');
+  const updated = content
+    .replace(/\(currentActivity\)!!/g, 'reactContext.currentActivity!!')
+    .replace(
+      /currentActivity!!\.applicationContext/g,
+      'reactContext.applicationContext',
+    );
+  if (updated !== content) {
+    fs.writeFileSync(audioRecorderFile, updated, 'utf8');
+    console.log('Patched RNAudioRecorderPlayerModule.kt for React Native 0.89+');
+  }
 }
 
-let content = fs.readFileSync(targetFile, 'utf8');
-const updated = content
-  .replace(/\(currentActivity\)!!/g, 'reactContext.currentActivity!!')
-  .replace(
-    /currentActivity!!\.applicationContext/g,
-    'reactContext.applicationContext',
-  );
+// 2. Patch react-native-image-picker hardcoded compileSdkVersion 35 -> rootProject ext (37)
+const imagePickerGradle = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'react-native-image-picker',
+  'android',
+  'build.gradle',
+);
 
-if (updated !== content) {
-  fs.writeFileSync(targetFile, updated, 'utf8');
-  console.log('Patched RNAudioRecorderPlayerModule.kt for React Native 0.89+');
+if (fs.existsSync(imagePickerGradle)) {
+  const content = fs.readFileSync(imagePickerGradle, 'utf8');
+  const updated = content.replace(
+    /compileSdkVersion\s+35\b/,
+    "compileSdkVersion safeExtGet('compileSdkVersion', 35)",
+  );
+  if (updated !== content) {
+    fs.writeFileSync(imagePickerGradle, updated, 'utf8');
+    console.log(
+      'Patched react-native-image-picker build.gradle to use root compileSdkVersion',
+    );
+  }
 }
