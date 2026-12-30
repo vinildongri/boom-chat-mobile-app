@@ -7,14 +7,27 @@
     "ios": "react-native run-ios",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
     "lint": "eslint .",
+    "postinstall": "node scripts/patch-audio-recorder.js",
     "start": "react-native start",
     "test": "jest"
   },
   "dependencies": {
+    "@notifee/react-native": "^9.1.8",
+    "@react-native-async-storage/async-storage": "^3.2.1",
+    "@react-native/new-app-screen": "0.89.1",
+    "@react-navigation/native": "^7.5.5",
+    "@react-navigation/native-stack": "^7.22.0",
     "react": "19.3.0",
     "react-native": "0.89.1",
-    "@react-native/new-app-screen": "0.89.1",
-    "react-native-safe-area-context": "^5.5.2"
+    "react-native-audio-recorder-player": "^3.6.14",
+    "react-native-image-picker": "^8.3.0",
+    "react-native-incall-manager": "^4.3.0",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "^4.31.0",
+    "react-native-sound": "^0.13.0",
+    "react-native-svg": "^15.16.2",
+    "react-native-webrtc": "^155.0.2",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
